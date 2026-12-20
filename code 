@@ -1,0 +1,81 @@
+// Project: Automated Hand Mixer
+// Controller: Arduino Uno
+// Motor Driver: L298N
+
+// L298N Pin Connections
+const int ENA = 10;  // Motor speed (PWM)
+const int IN1 = 8;   // Motor direction
+const int IN2 = 9;   // Motor direction
+
+// Motor Settings
+const int motorSpeed = 200;  // PWM: 0-255
+
+// Time Settings
+const unsigned long totalDuration = 30UL * 60UL * 1000UL;
+const unsigned long directionInterval = 5000UL;
+
+unsigned long startTime = 0;
+unsigned long lastDirectionChange = 0;
+
+bool forwardDirection = true;
+bool mixerRunning = true;
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+
+  startTime = millis();
+  lastDirectionChange = millis();
+
+  startMotor();
+}
+
+void loop() {
+
+  unsigned long currentTime = millis();
+
+  // Check whether 30 minutes have elapsed
+  if (currentTime - startTime >= totalDuration) {
+    stopMotor();
+    mixerRunning = false;
+  }
+
+  if (!mixerRunning) {
+    return;
+  }
+
+  // Reverse motor direction every 5 seconds
+  if (currentTime - lastDirectionChange >= directionInterval) {
+
+    forwardDirection = !forwardDirection;
+
+    lastDirectionChange = currentTime;
+
+    startMotor();
+  }
+}
+
+// Start motor in selected direction
+void startMotor() {
+
+  if (forwardDirection) {
+    digitalWrite(IN1, HIGH);
+    digitalWrite(IN2, LOW);
+  }
+  else {
+    digitalWrite(IN1, LOW);
+    digitalWrite(IN2, HIGH);
+  }
+
+  analogWrite(ENA, motorSpeed);
+}
+
+// Stop motor
+void stopMotor() {
+
+  analogWrite(ENA, 0);
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
